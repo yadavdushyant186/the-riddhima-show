@@ -1,0 +1,9 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.log
+
+# Temporary encoding files
+media/videos/*-1080p.mp4

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b1428"/>
+      <stop offset="100%" stop-color="#f77f00"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="420" rx="24" fill="url(#bg3)"/>
+  <circle cx="140" cy="110" r="48" fill="#ffffff" opacity="0.14"/>
+  <circle cx="465" cy="315" r="70" fill="#ff6b9d" opacity="0.22"/>
+  <text x="300" y="165" text-anchor="middle" font-size="78">🤪✨</text>
+  <text x="300" y="235" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="24" font-weight="700">Funny Photo #3</text>
+  <text x="300" y="272" text-anchor="middle" fill="#fff0db" font-family="system-ui, sans-serif" font-size="16">Update image path in config.js anytime</text>
+  <rect x="190" y="302" width="220" height="34" rx="17" fill="rgba(255,255,255,0.16)"/>
+  <text x="300" y="324" text-anchor="middle" fill="#ffd166" font-family="monospace" font-size="14">sample-funny-3.svg</text>
+</svg>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎁 A Secret Gift Awaits • Unlocks 27 Dec Midnight</title>
+  <meta
+    name="description"
+    content="A special birthday series crafted just for you — unlocking live at midnight on 27 December."
+  />
+  <meta name="theme-color" content="#0d0a14" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fullscreen animated particles & confetti canvas -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Grand Premiere Opening Curtain Overlay -->
+  <div id="opening-curtain" class="opening-curtain hidden" aria-hidden="true">
+    <div class="curtain-half curtain-left"></div>
+    <div class="curtain-half curtain-right"></div>
+    <div class="curtain-spotlight"></div>
+    <div class="curtain-title-wrap">
+      <span class="curtain-badge">✨ 27 DECEMBER PREMIERE ✨</span>
+      <h2 id="curtain-show-name" class="curtain-show-name">The Riddhima Show</h2>
+      <p id="curtain-sub">Lights. Camera. Birthday Magic! 🎂</p>
+    </div>
+  </div>
+
+  <!-- Optional background audio element -->
+  <audio id="bg-audio" loop preload="metadata"></audio>
+
+  <!-- ===================================================================
+       1. LIVE MIDNIGHT LOCK SCREEN (Shown before 27 Dec 00:00)
+       =================================================================== -->
+  <div id="lock-screen" class="lock-screen" aria-live="polite">
+    <div class="lock-card">
+      <div class="pill-badge" id="lock-badge">TOP SECRET BIRTHDAY DROP</div>
+
+      <button
+        id="gift-box-btn"
+        class="gift-box-btn"
+        type="button"
+        aria-label="Tap the gift box"
+        title="Tap to peek!"
+      >
+        <span class="gift-glow"></span>
+        <span class="gift-emoji">🎁</span>
+        <span class="gift-hint">Tap to peek</span>
+      </button>
+
+      <h1 class="lock-title" id="lock-headline">Hold on, Birthday Girl!</h1>
+      <p class="lock-subtitle" id="lock-subheadline"></p>
+
+      <div id="peek-toast" class="peek-toast" role="status" aria-live="polite"></div>
+
+      <!-- Live Countdown Grid -->
+      <section class="countdown-wrapper" aria-label="Countdown to midnight unlock">
+        <div class="countdown-grid">
+          <div class="time-box">
+            <span class="time-num" id="cd-days">00</span>
+            <span class="time-label">Days</span>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-box">
+            <span class="time-num" id="cd-hours">00</span>
+            <span class="time-label">Hours</span>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-box">
+            <span class="time-num" id="cd-mins">00</span>
+            <span class="time-label">Minutes</span>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-box time-box-secs">
+            <span class="time-num" id="cd-secs">00</span>
+            <span class="time-label">Seconds</span>
+          </div>
+        </div>
+
+        <div class="progress-meta">
+          <span>Unlocking Live</span>
+          <span id="unlock-date-display">27 Dec • 12:00 AM</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="countdown-progress"></div>
+        </div>
+      </section>
+
+      <p class="lock-footnote">
+        ✨ Keep this page open on Dec 26 night — it unlocks automatically with confetti the exact second the clock hits midnight!
+      </p>
+    </div>
+
+    <!-- Subtle creator preview trigger for testing before Dec 27 -->
+    <button
+      id="creator-unlock-btn"
+      class="creator-unlock-btn"
+      type="button"
+      title="Creator Preview"
+      aria-label="Creator Preview Unlock"
+    >
+      🔑
+    </button>
+  </div>
+
+  <!-- Creator Preview Passcode Modal -->
+  <div id="preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+    <div class="modal-card">
+      <h2 id="preview-modal-title">Creator Preview Mode</h2>
+      <p>Enter your secret key from <code>config.js</code> to test the unlocked birthday website early.</p>
+      <form id="preview-form">
+        <input
+          id="preview-key-input"
+          type="password"
+          placeholder="Enter preview key..."
+          autocomplete="off"
+          required
+        />
+        <p id="preview-error" class="modal-error"></p>
+        <div class="modal-actions">
+          <button type="button" id="preview-cancel-btn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Unlock Preview</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       2. UNLOCKED BIRTHDAY SERIES EXPERIENCE
+       =================================================================== -->
+  <div id="series-app" class="series-app hidden">
+    <!-- Creator Preview Banner (only shown in ?preview= mode) -->
+    <div id="preview-banner" class="preview-banner hidden">
+      <span>👀 <strong>Creator Preview Mode</strong> — Her link stays locked until <span id="preview-banner-date"></span>.</span>
+      <button id="exit-preview-btn" type="button">View Lock Screen</button>
+    </div>
+
+    <!-- Sticky Navigation Header -->
+    <header class="top-nav">
+      <div class="nav-brand">
+        <span class="live-dot"></span>
+        <span id="nav-show-title">The Riddhima Show</span>
+      </div>
+      <div class="nav-controls">
+        <button id="music-toggle-btn" class="btn-pill" type="button">
+          <span id="music-icon">🎵</span>
+          <span id="music-label">Play Vibe</span>
+        </button>
+        <button id="confetti-burst-btn" class="btn-pill btn-pill-accent" type="button">
+          🎉 Celebrate
+        </button>
+      </div>
+    </header>
+
+    <!-- Premiere Hero Banner -->
+    <section class="hero-section">
+      <div class="hero-content">
+        <div class="pill-badge" id="hero-season-label">27 DEC PREMIERE • STARRING RIDDHIMA</div>
+        <h1 class="hero-title" id="hero-title">Happy Birthday, Riddhima!</h1>
+        <p class="hero-tagline" id="hero-tagline"></p>
+
+        <div class="hero-actions">
+          <button id="start-binge-btn" class="btn-primary btn-lg" type="button">
+            ▶ Watch Episode 1
+          </button>
+          <button id="jump-wishes-btn" class="btn-secondary btn-lg" type="button">
+            🎂 Jump to Birthday Wishes
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Series Episode Tabs -->
+    <nav class="episode-tabs-wrap" aria-label="Series Episodes">
+      <div id="episode-tabs" class="episode-tabs"></div>
+    </nav>
+
+    <!-- Active Episode Stage -->
+    <main id="episode-stage" class="episode-stage"></main>
+
+    <!-- Episode Next / Prev Bar -->
+    <div class="episode-pager">
+      <button id="prev-ep-btn" class="btn-secondary" type="button">← Previous Episode</button>
+      <span id="ep-counter" class="ep-counter">Episode 1 of 4</span>
+      <button id="next-ep-btn" class="btn-primary" type="button">Next Episode →</button>
+    </div>
+
+    <footer class="site-footer">
+      <p>Made with 💖 exclusively for <span id="footer-name">Baachi</span> • 27 December Midnight Edition</p>
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" width="600" height="380">
+  <defs>
+    <linearGradient id="vp3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22172b"/>
+      <stop offset="100%" stop-color="#ff9e00"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="380" rx="22" fill="url(#vp3)"/>
+  <circle cx="300" cy="155" r="46" fill="rgba(255,255,255,0.2)"/>
+  <polygon points="288,136 288,174 322,155" fill="#ffffff"/>
+  <text x="300" y="238" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="22" font-weight="700">Cute Video Clip #3</text>
+  <text x="300" y="268" text-anchor="middle" fill="#fff2d6" font-family="system-ui, sans-serif" font-size="15">Add media/videos/cute3.mp4 in config.js</text>
+</svg>

@@ -1,0 +1,1 @@
+# (Optional) Drop a background MP3 song here (e.g. birthday-song.mp3) and set backgroundMusic in config.js

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a163b"/>
+      <stop offset="100%" stop-color="#ff6b9d"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="420" rx="24" fill="url(#bg1)"/>
+  <circle cx="110" cy="95" r="46" fill="#ffd166" opacity="0.22"/>
+  <circle cx="500" cy="330" r="65" fill="#c77dff" opacity="0.22"/>
+  <text x="300" y="165" text-anchor="middle" font-size="78">😜</text>
+  <text x="300" y="235" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="24" font-weight="700">Funny Photo #1</text>
+  <text x="300" y="272" text-anchor="middle" fill="#ffe5ef" font-family="system-ui, sans-serif" font-size="16">Drop her funniest photo in media/photos/</text>
+  <rect x="190" y="302" width="220" height="34" rx="17" fill="rgba(255,255,255,0.18)"/>
+  <text x="300" y="324" text-anchor="middle" fill="#ffd166" font-family="monospace" font-size="14">sample-funny-1.svg</text>
+</svg>

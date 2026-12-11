@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 360" width="500" height="360">
+  <defs>
+    <linearGradient id="m3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff9f1c"/>
+      <stop offset="100%" stop-color="#e71d36"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="360" rx="18" fill="url(#m3)"/>
+  <text x="250" y="160" text-anchor="middle" font-size="72">🌻🎂</text>
+  <text x="250" y="230" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="20" font-weight="700">Memory Photo #3</text>
+  <text x="250" y="260" text-anchor="middle" fill="#fff8e7" font-family="system-ui, sans-serif" font-size="14">Tap card to flip secret note</text>
+</svg>
