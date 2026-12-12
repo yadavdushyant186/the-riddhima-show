@@ -22,6 +22,9 @@
   let countdownInterval = null;
   let peekIndex = 0;
   let isMusicPlaying = false;
+  let userMutedMusic = false;
+  let pausedForMedia = false;
+  let customMusicUnavailable = false;
   let audioCtx = null;
   let ambientLoopTimer = null;
 
@@ -46,9 +49,8 @@
 
   const episodeTabsEl = document.getElementById("episode-tabs");
   const episodeStageEl = document.getElementById("episode-stage");
-  const prevEpBtn = document.getElementById("prev-ep-btn");
-  const nextEpBtn = document.getElementById("next-ep-btn");
-  const epCounterEl = document.getElementById("ep-counter");
+  const pageBgPhotoEl = document.getElementById("page-bg-photo");
+  const heroContentEl = document.getElementById("hero-content");
 
   const bgAudio = document.getElementById("bg-audio");
   const musicToggleBtn = document.getElementById("music-toggle-btn");
@@ -65,7 +67,8 @@
   function loadSavedState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : { reactions: {}, customWishes: [], candlesBlown: false };
+      const parsed = raw ? JSON.parse(raw) : { reactions: {}, customWishes: [] };
+      return { ...parsed, candlesBlown: false };
     } catch {
       return { reactions: {}, customWishes: [], candlesBlown: false };
     }
@@ -129,16 +132,34 @@
 
     const unlockLabel = formatUnlockDisplay(unlockMs);
     document.getElementById("unlock-date-display").textContent = unlockLabel;
-    document.getElementById("preview-banner-date").textContent = unlockLabel;
+    const previewBannerDateEl = document.getElementById("preview-banner-date");
+    if (previewBannerDateEl) previewBannerDateEl.textContent = unlockLabel;
 
-    document.getElementById("nav-show-title").textContent = cfg.series.showTitle;
-    document.getElementById("hero-season-label").textContent = cfg.series.seasonLabel;
+    const navShowTitleEl = document.getElementById("nav-show-title");
+    if (navShowTitleEl) navShowTitleEl.textContent = cfg.series.showTitle;
+    const seasonLabelEl = document.getElementById("hero-season-label");
+    if (seasonLabelEl) seasonLabelEl.textContent = cfg.series.coverLabel || "";
     const displayName = cfg.nickname
       ? `${cfg.recipientName} (${cfg.nickname})`
       : cfg.recipientName;
-    document.getElementById("hero-title").textContent = `Happy Birthday, ${displayName}!`;
-    document.getElementById("hero-tagline").textContent = cfg.series.tagline;
+    document.getElementById("hero-title").textContent = cfg.series.coverHeading || `Happy Birthday ${cfg.recipientName}.`;
+    const taglineEl = document.getElementById("hero-tagline");
+    const subtext = (cfg.series.coverSubtext || "").trim();
+    if (taglineEl) {
+      taglineEl.textContent = subtext;
+      taglineEl.classList.toggle("hidden", !subtext);
+    }
     document.getElementById("footer-name").textContent = displayName;
+
+    const pageBg = (cfg.series.pageBackgroundImage || cfg.series.heroBackgroundImage || "").trim();
+    if (pageBg && pageBgPhotoEl) {
+      pageBgPhotoEl.style.backgroundImage = `url("${pageBg.replace(/"/g, '\\"')}")`;
+    }
+    const portraitPath = (cfg.series.heroBackgroundImage || "").trim();
+    const portraitImg = document.getElementById("hero-portrait-img");
+    if (portraitPath && portraitImg) {
+      portraitImg.src = portraitPath;
+    }
   }
 
   function pad2(n) {
@@ -215,15 +236,16 @@
     lockScreen.classList.add("hidden");
     seriesApp.classList.remove("hidden");
 
-    if (isPreviewMode && getNowMs() < unlockMs) {
-      previewBanner.classList.remove("hidden");
-    } else {
-      previewBanner.classList.add("hidden");
+    if (previewBanner) {
+      if (isPreviewMode && getNowMs() < unlockMs) {
+        previewBanner.classList.remove("hidden");
+      } else {
+        previewBanner.classList.add("hidden");
+      }
     }
 
     document.title = `🎂 Happy Birthday ${cfg.recipientName}! • ${cfg.series.showTitle}`;
-    renderEpisodeTabs();
-    renderEpisode(currentEpisodeIndex);
+    renderAllSections();
 
     playOpeningEffect();
     if (celebrate) {
@@ -286,9 +308,12 @@
     }
   });
 
-  document.getElementById("exit-preview-btn").addEventListener("click", () => {
-    showLockScreenPreview();
-  });
+  const exitPreviewBtn = document.getElementById("exit-preview-btn");
+  if (exitPreviewBtn) {
+    exitPreviewBtn.addEventListener("click", () => {
+      showLockScreenPreview();
+    });
+  }
 
   // ========================================================================
   // 3. SERIES NAVIGATION & EPISODE RENDERERS
@@ -303,70 +328,28 @@
       .replace(/'/g, "&#39;");
   }
 
-  function renderEpisodeTabs() {
-    episodeTabsEl.innerHTML = cfg.episodes
-      .map(
-        (ep, idx) => `
-        <button
-          class="ep-tab ${idx === currentEpisodeIndex ? "active" : ""}"
-          data-ep-idx="${idx}"
-          type="button"
-        >
-          <span class="ep-tab-num">${escapeHtml(ep.number)}</span>
-          <span class="ep-tab-title">${escapeHtml(ep.title)}</span>
-        </button>
-      `
-      )
-      .join("");
+  function renderAllSections() {
+    const shows = cfg.showsSection || { heading: "Jaano Mere Baare Maie.", items: [] };
+    const wishes = cfg.wishesSection || { heading: "Wishes.", letter: {}, wishesWall: [] };
 
-    episodeTabsEl.querySelectorAll(".ep-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.epIdx);
-        switchEpisode(idx);
-      });
-    });
-  }
-
-  function switchEpisode(idx) {
-    if (idx < 0 || idx >= cfg.episodes.length) return;
-    currentEpisodeIndex = idx;
-    renderEpisodeTabs();
-    renderEpisode(idx);
-    episodeStageEl.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function renderEpisode(idx) {
-    const ep = cfg.episodes[idx];
-    if (!ep) return;
-
-    const headerHtml = `
-      <div class="episode-header">
-        <div>
-          <span class="pill-badge">${escapeHtml(ep.number)}</span>
-          <h2>${escapeHtml(ep.title)}</h2>
-          <p>${escapeHtml(ep.subtitle)}</p>
-        </div>
-        <span class="duration-chip">${escapeHtml(ep.duration || "Featured")}</span>
-      </div>
+    const showsHtml = `
+      <section id="section-shows" class="front-section">
+        ${renderVideoSeries(shows)}
+      </section>
     `;
 
-    let bodyHtml = "";
-    if (ep.type === "funny-gallery") {
-      bodyHtml = renderFunnyGallery(ep);
-    } else if (ep.type === "video-series") {
-      bodyHtml = renderVideoSeries(ep);
-    } else if (ep.type === "memory-cards") {
-      bodyHtml = renderMemoryCards(ep);
-    } else if (ep.type === "finale") {
-      bodyHtml = renderFinale(ep);
-    }
+    const wishesHtml = `
+      <section id="section-wishes" class="front-section">
+        ${renderFinale(wishes)}
+      </section>
+    `;
 
-    episodeStageEl.innerHTML = headerHtml + bodyHtml;
-    bindEpisodeEvents(ep);
+    episodeStageEl.innerHTML = showsHtml + wishesHtml;
 
-    prevEpBtn.disabled = idx === 0;
-    nextEpBtn.disabled = idx === cfg.episodes.length - 1;
-    epCounterEl.textContent = `Episode ${idx + 1} of ${cfg.episodes.length}`;
+    const showsEl = document.getElementById("section-shows");
+    const wishesEl = document.getElementById("section-wishes");
+    if (showsEl) bindEpisodeEvents(showsEl, { type: "video-series" });
+    if (wishesEl) bindEpisodeEvents(wishesEl, { type: "finale", wishesWall: wishes.wishesWall, pandaWish: wishes.pandaWish });
   }
 
   function getReactionCount(itemId) {
@@ -425,41 +408,59 @@
 
   function renderVideoSeries(ep) {
     const cards = (ep.items || [])
-      .map((vid) => {
+      .map((vid, idx) => {
         const count = getReactionCount(vid.id);
         const hasRealVideo = Boolean(vid.videoSrc && vid.videoSrc.trim());
+        const coverBg = vid.coverAccent || "linear-gradient(145deg, rgba(255,107,157,0.3), rgba(24,16,39,0.95))";
+        const preloadAttr = idx === 0 ? "auto" : "metadata";
         return `
-          <article class="video-card">
-            <div class="video-wrap">
-              ${
-                hasRealVideo
-                  ? `<video controls playsinline preload="metadata" ${vid.poster ? `poster="${escapeHtml(vid.poster)}"` : ""}>
-                       <source src="${escapeHtml(vid.videoSrc)}" type="video/mp4" />
-                       Your browser does not support HTML5 video.
-                     </video>`
-                  : `<img src="${escapeHtml(vid.poster)}" alt="${escapeHtml(vid.title)}" />
-                     <div class="video-demo-overlay">
-                       <button
-                         class="video-play-circle"
-                         type="button"
-                         data-demo-video="${escapeHtml(vid.title)}"
-                         aria-label="Preview video slot"
-                       >▶</button>
-                     </div>`
-              }
-            </div>
-            <div class="card-body">
-              <div class="video-meta-row">
-                <span class="video-badge-inline">${escapeHtml(vid.badge)}</span>
-                ${vid.durationLabel ? `<span class="video-quality-pill">${escapeHtml(vid.durationLabel)}</span>` : ""}
+          <article class="video-card" data-video-card="${escapeHtml(vid.id)}">
+            <!-- Cover Box Face (Video is hidden inside until clicked!) -->
+            <div
+              class="video-cover-face"
+              style="background: ${escapeHtml(coverBg)};"
+              role="button"
+              tabindex="0"
+              aria-label="Open ${escapeHtml(vid.epNumber)} ${escapeHtml(vid.title)}"
+            >
+              <div class="cover-emoji">${escapeHtml(vid.coverEmoji || "🎬✨")}</div>
+              <span class="video-badge-inline">${escapeHtml(vid.epNumber)}</span>
+              <h3 class="cover-title">${escapeHtml(vid.title)}</h3>
+              <p class="cover-caption">${escapeHtml(vid.caption)}</p>
+              <div class="cover-cta-row">
+                <span class="reveal-video-btn">▶ Open Episode</span>
               </div>
-              <h3>${escapeHtml(vid.title)}</h3>
-              <p>${escapeHtml(vid.caption)}</p>
-              <div class="card-footer-row">
-                <span class="chaos-chip">🎬 Series Reel</span>
-                <button class="react-btn" type="button" data-react-id="${escapeHtml(vid.id)}">
-                  💖 Cute! <span class="react-count">${count > 0 ? count : ""}</span>
-                </button>
+            </div>
+
+            <!-- Hidden Video Inside the Episode Box -->
+            <div class="hidden-video-box">
+              <div class="video-open-bar">
+                <span class="video-badge-inline">${escapeHtml(vid.epNumber)} • ${escapeHtml(vid.title)}</span>
+                <button class="close-video-btn" type="button">✕ Close</button>
+              </div>
+              <div class="video-wrap">
+                ${
+                  hasRealVideo
+                    ? `<video controls playsinline preload="${preloadAttr}">
+                         <source src="${escapeHtml(vid.videoSrc)}" type="video/mp4" />
+                         Your browser does not support HTML5 video.
+                       </video>`
+                    : `<div style="padding:48px 20px;text-align:center;">
+                         <div style="font-size:2.4rem;margin-bottom:8px;">🎬✨</div>
+                         <strong>${escapeHtml(vid.title)}</strong>
+                         <p style="margin:8px 0 0;font-size:0.86rem;color:var(--text-muted);">
+                           Send this video &amp; title in chat and I’ll add it right inside this box!
+                         </p>
+                       </div>`
+                }
+              </div>
+              <div class="card-body">
+                <div class="card-footer-row">
+                  <span class="chaos-chip">${escapeHtml(vid.durationLabel || "Episode")}</span>
+                  <button class="react-btn" type="button" data-react-id="${escapeHtml(vid.id)}">
+                    💖 Cute! <span class="react-count">${count > 0 ? count : ""}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </article>
@@ -513,13 +514,24 @@
   }
 
   function renderFinale(ep) {
-    const numCandles = Math.max(1, Math.min(7, Number(cfg.series.cakeCandles) || 5));
-    const candlesHtml = Array.from({ length: numCandles }, (_, i) => {
-      const blownClass = savedState.candlesBlown ? "blown" : "";
-      return `<button class="candle ${blownClass}" type="button" data-candle-idx="${i}" aria-label="Blow out candle ${i + 1}">
+    const cakeNumber = String(cfg.series.cakeNumber || "").trim();
+    const blownClass = savedState.candlesBlown ? "blown" : "";
+    const candlesHtml = cakeNumber
+      ? Array.from(cakeNumber)
+          .map(
+            (digit, i) =>
+              `<button class="candle candle-digit ${blownClass}" type="button" data-candle-idx="${i}" aria-label="Blow out candle ${escapeHtml(digit)}">
                 <span class="candle-flame"></span>
-              </button>`;
-    }).join("");
+                <span class="candle-wick"></span>
+                <span class="candle-numeral">${escapeHtml(digit)}</span>
+              </button>`
+          )
+          .join("")
+      : Array.from({ length: Math.max(1, Math.min(25, Number(cfg.series.cakeCandles) || 5)) }, (_, i) => {
+          return `<button class="candle ${blownClass}" type="button" data-candle-idx="${i}" aria-label="Blow out candle ${i + 1}">
+                    <span class="candle-flame"></span>
+                  </button>`;
+        }).join("");
 
     const allWishes = [...(ep.wishesWall || []), ...(savedState.customWishes || [])];
     const wishesHtml = allWishes
@@ -541,17 +553,82 @@
       .map((p) => `<p>${escapeHtml(p)}</p>`)
       .join("");
 
+    const panda = ep.pandaWish || {
+      name: "Birthday Panda 🐼",
+      videoSrc: "media/videos/panda-wishes.mp4",
+      text: "Happy Birthday Riddhima! May your day be filled with lots of joy and laughter! 🎂🎉"
+    };
+
+    const hasPandaVideo = Boolean(panda.videoSrc && panda.videoSrc.trim());
+
     return `
       <div class="finale-grid">
+        <!-- Panda Birthday Wish Video -->
+        <section id="panda-wish-stage" class="panda-wish-stage ${hasPandaVideo ? "has-video" : ""}">
+          ${
+            hasPandaVideo
+              ? `<div class="panda-video-wrap">
+                   <video id="panda-wish-video" controls playsinline preload="metadata">
+                     <source src="${escapeHtml(panda.videoSrc)}" type="video/mp4" />
+                     Your browser does not support HTML5 video.
+                   </video>
+                 </div>`
+              : `<button id="panda-avatar-btn" class="panda-avatar-btn" type="button" aria-label="Tap cute panda to hear birthday wish">
+                   <span class="panda-frame-stack">
+                     <img class="panda-img panda-img-closed" src="${escapeHtml(panda.imageClosed || panda.image || "media/photos/cute-panda-closed.jpg")}" alt="Cute Birthday Panda" />
+                     <img id="panda-img-open" class="panda-img panda-img-open" src="${escapeHtml(panda.image || "media/photos/cute-panda.jpg")}" alt="" aria-hidden="true" />
+                   </span>
+                 </button>
+                 <div class="panda-bubble-wrap">
+                   <div class="panda-bubble">
+                     <span class="panda-name-tag">${escapeHtml(panda.name || "Birthday Panda 🐼")} • 1080p HD Wish</span>
+                     <p class="panda-speech-text">“${escapeHtml(panda.text)}”</p>
+                   </div>
+                   <div class="panda-controls">
+                     <button id="panda-speak-btn" class="btn-primary" type="button">
+                       🔊 पांडा की आवाज़ सुनें
+                     </button>
+                     <div class="sound-waves" aria-hidden="true">
+                       <span></span><span></span><span></span><span></span>
+                     </div>
+                   </div>
+                   <small id="panda-voice-status" class="panda-voice-status"></small>
+                 </div>`
+          }
+        </section>
+
         <!-- Interactive Cake -->
         <section class="cake-stage">
-          <h3>Make a Midnight Wish, ${escapeHtml(cfg.recipientName)}! 🎂</h3>
-          <p>Tap the candles (or press the button below) to blow them out!</p>
+          <h3>HA JI CAKE KAAT LO 🎂</h3>
 
-          <div class="cake-container">
+          <div class="cake-container" id="cake-container">
             <div class="candles-row" id="candles-row">${candlesHtml}</div>
+            <div class="cake-knife" aria-hidden="true">
+              <svg viewBox="0 0 110 40" width="96" height="36" xmlns="http://www.w3.org/2000/svg">
+                <!-- Blade -->
+                <path d="M6 26 L68 13 L68 25 Q36 31 6 26 Z" fill="url(#bladeGrad)" stroke="#ffffff" stroke-width="0.8"/>
+                <!-- Handle -->
+                <rect x="66" y="12" width="38" height="12" rx="6" fill="#ff6b9d" stroke="#ffd166" stroke-width="1.5"/>
+                <circle cx="72" cy="18" r="2" fill="#ffd166"/>
+                <circle cx="96" cy="18" r="2" fill="#ffd166"/>
+                <defs>
+                  <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="55%" stop-color="#d8e2ec"/>
+                    <stop offset="100%" stop-color="#9aa8b8"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
             <div class="cake-top-tier"></div>
-            <div class="cake-bottom-tier"></div>
+            <div class="cake-bottom-tier">
+              <div class="cake-cut-cavity" aria-hidden="true"></div>
+            </div>
+            <div class="cake-cut-slice" aria-hidden="true">
+              <div class="slice-ganache"></div>
+              <div class="slice-filling"></div>
+              <div class="slice-plate"></div>
+            </div>
             <div class="cake-plate"></div>
           </div>
 
@@ -588,9 +665,9 @@
     `;
   }
 
-  function bindEpisodeEvents(ep) {
-    // Reaction buttons (Episode 1 & 2)
-    episodeStageEl.querySelectorAll("[data-react-id]").forEach((btn) => {
+  function bindEpisodeEvents(sectionEl, ep) {
+    // Reaction buttons
+    sectionEl.querySelectorAll("[data-react-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.reactId;
         savedState.reactions[id] = (savedState.reactions[id] || 0) + 1;
@@ -601,48 +678,124 @@
       });
     });
 
-    // Video pause/music coordination & stage spotlight
-    const videos = episodeStageEl.querySelectorAll("video");
-    videos.forEach((vid) => {
+    let isAdvancingEpisode = false;
+    const videoCards = Array.from(sectionEl.querySelectorAll(".video-card"));
+
+    // Title Cover Boxes: reveal hidden video inside the box on click
+    videoCards.forEach((card) => {
+      const cover = card.querySelector(".video-cover-face");
+      const closeBtn = card.querySelector(".close-video-btn");
+      const vid = card.querySelector("video");
+
+      const openCover = () => {
+        isAdvancingEpisode = true;
+        episodeStageEl.querySelectorAll("video").forEach((other) => {
+          if (other !== vid) other.pause();
+        });
+        videoCards.forEach((otherCard) => {
+          if (otherCard !== card) otherCard.classList.remove("is-open", "is-playing");
+        });
+        card.classList.add("is-open");
+        launchConfetti(28);
+        if (vid) {
+          pauseBackgroundMusicForMedia();
+          vid.currentTime = 0;
+          vid.play().catch(() => {});
+        }
+        isAdvancingEpisode = false;
+      };
+
+      if (cover) {
+        cover.addEventListener("click", openCover);
+        cover.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openCover();
+          }
+        });
+      }
+
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          if (vid) vid.pause();
+          card.classList.remove("is-open", "is-playing");
+          resumeBackgroundMusicAfterMedia();
+        });
+      }
+    });
+
+    // Video pause/music coordination, zero-lag auto-advance & stage spotlight
+    const allStageVideos = episodeStageEl.querySelectorAll("video");
+    sectionEl.querySelectorAll("video").forEach((vid) => {
       const card = vid.closest(".video-card");
       vid.addEventListener("play", () => {
-        videos.forEach((other) => {
+        isAdvancingEpisode = true;
+        allStageVideos.forEach((other) => {
           if (other !== vid) other.pause();
         });
         episodeStageEl.querySelectorAll(".video-card").forEach((c) => c.classList.remove("is-playing"));
         if (card) card.classList.add("is-playing");
-        pauseBackgroundMusic();
+        pauseBackgroundMusicForMedia();
         launchConfetti(24);
+
+        // Pre-buffer only the immediate next episode for zero-lag transition
+        const currentIndex = card ? videoCards.indexOf(card) : -1;
+        if (currentIndex >= 0) {
+          for (let i = currentIndex + 1; i < videoCards.length; i++) {
+            const upcomingVid = videoCards[i].querySelector("video");
+            if (upcomingVid) {
+              if (upcomingVid.preload !== "auto") {
+                upcomingVid.preload = "auto";
+              }
+              break;
+            }
+          }
+        }
+
+        isAdvancingEpisode = false;
       });
       vid.addEventListener("pause", () => {
         if (card) card.classList.remove("is-playing");
+        if (!vid.ended && !isAdvancingEpisode) {
+          resumeBackgroundMusicAfterMedia();
+        }
       });
       vid.addEventListener("ended", () => {
         if (card) card.classList.remove("is-playing");
         launchConfetti(40);
+
+        const currentIndex = card ? videoCards.indexOf(card) : -1;
+        let nextCard = null;
+        let nextVid = null;
+        if (currentIndex >= 0) {
+          for (let i = currentIndex + 1; i < videoCards.length; i++) {
+            const candidateVid = videoCards[i].querySelector("video");
+            if (candidateVid) {
+              nextCard = videoCards[i];
+              nextVid = candidateVid;
+              break;
+            }
+          }
+        }
+
+        if (nextCard && nextVid) {
+          isAdvancingEpisode = true;
+          if (card) card.classList.remove("is-open", "is-playing");
+          nextCard.classList.add("is-open", "is-playing");
+          nextVid.currentTime = 0;
+          nextVid.play().catch(() => {});
+          nextCard.scrollIntoView({ behavior: "smooth", block: "center" });
+          isAdvancingEpisode = false;
+        } else {
+          // All episodes finished — tuck last cover and seamlessly resume Darasal!
+          if (card) card.classList.remove("is-open", "is-playing");
+          resumeBackgroundMusicAfterMedia();
+        }
       });
     });
 
-    episodeStageEl.querySelectorAll("[data-demo-video]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const title = btn.dataset.demoVideo;
-        const overlay = btn.closest(".video-demo-overlay");
-        overlay.classList.add("revealed");
-        overlay.innerHTML = `
-          <div style="padding:12px;">
-            <div style="font-size:2rem;margin-bottom:6px;">🎬✨</div>
-            <strong>${escapeHtml(title)}</strong>
-            <p style="margin:6px 0 0;font-size:0.84rem;color:#ffd5e4;">
-              Video slot ready! Put her MP4 file in <code>media/videos/</code> and add its path in <code>config.js</code>.
-            </p>
-          </div>
-        `;
-        launchConfetti(16);
-      });
-    });
-
-    // Flip cards (Episode 3)
-    episodeStageEl.querySelectorAll(".flip-card").forEach((card) => {
+    // Flip cards (Straight From My Heart)
+    sectionEl.querySelectorAll(".flip-card").forEach((card) => {
       const toggleFlip = () => card.classList.toggle("flipped");
       card.addEventListener("click", toggleFlip);
       card.addEventListener("keydown", (e) => {
@@ -653,11 +806,222 @@
       });
     });
 
-    // Finale Cake & Wishes (Episode 4)
+    // Finale Panda Video / Speaker, Cake & Wishes
     if (ep.type === "finale") {
-      const candles = Array.from(episodeStageEl.querySelectorAll(".candle"));
-      const blowAllBtn = document.getElementById("blow-all-btn");
-      const cakeStatus = document.getElementById("cake-status");
+      const pandaStage = sectionEl.querySelector("#panda-wish-stage");
+      const pandaAvatarBtn = sectionEl.querySelector("#panda-avatar-btn");
+      const pandaSpeakBtn = sectionEl.querySelector("#panda-speak-btn");
+      const pandaVoiceStatus = sectionEl.querySelector("#panda-voice-status");
+      const pandaOpenImg = sectionEl.querySelector("#panda-img-open");
+      const pandaWishVideo = sectionEl.querySelector("#panda-wish-video");
+      const pandaCfg = ep.pandaWish || {
+        text: "Happy Birthday Riddhima! May your day be filled with lots of joy and laughter! 🎂🎉"
+      };
+
+      if (pandaWishVideo) {
+        pandaWishVideo.addEventListener("play", () => {
+          episodeStageEl.querySelectorAll("video").forEach((other) => {
+            if (other !== pandaWishVideo) other.pause();
+          });
+          pauseBackgroundMusicForMedia();
+          if (pandaStage) pandaStage.classList.add("is-speaking");
+          launchConfetti(26);
+        });
+        pandaWishVideo.addEventListener("pause", () => {
+          if (pandaStage) pandaStage.classList.remove("is-speaking");
+          resumeBackgroundMusicAfterMedia();
+        });
+        pandaWishVideo.addEventListener("ended", () => {
+          if (pandaStage) pandaStage.classList.remove("is-speaking");
+          launchConfetti(90);
+          resumeBackgroundMusicAfterMedia();
+        });
+      } else {
+        let pandaAudioEl = null;
+      let pandaAnalyser = null;
+      let pandaSourceNode = null;
+      let pandaLipRaf = null;
+      let pandaFallbackTimer = null;
+
+      const stopLipSync = () => {
+        if (pandaLipRaf) {
+          cancelAnimationFrame(pandaLipRaf);
+          pandaLipRaf = null;
+        }
+        if (pandaFallbackTimer) {
+          clearInterval(pandaFallbackTimer);
+          pandaFallbackTimer = null;
+        }
+        if (pandaOpenImg) pandaOpenImg.style.opacity = "0";
+      };
+
+      const startLipSync = () => {
+        stopLipSync();
+        if (!pandaOpenImg) return;
+
+        if (pandaAnalyser) {
+          const data = new Uint8Array(pandaAnalyser.frequencyBinCount);
+          const tick = () => {
+            if (!pandaStage.classList.contains("is-speaking")) {
+              stopLipSync();
+              return;
+            }
+            pandaAnalyser.getByteFrequencyData(data);
+            // Focus on speech formant range (bins 2..28)
+            let sum = 0;
+            const end = Math.min(28, data.length);
+            for (let i = 2; i < end; i++) sum += data[i];
+            const avg = sum / Math.max(1, end - 2);
+            const openness = Math.min(1, Math.max(0, (avg - 14) / 55));
+            pandaOpenImg.style.opacity = openness.toFixed(2);
+            pandaLipRaf = requestAnimationFrame(tick);
+          };
+          pandaLipRaf = requestAnimationFrame(tick);
+          return;
+        }
+
+        // Rhythmic fallback if AudioContext analyser is unavailable
+        let phase = 0;
+        pandaFallbackTimer = setInterval(() => {
+          if (!pandaStage.classList.contains("is-speaking")) {
+            stopLipSync();
+            return;
+          }
+          phase += 1;
+          pandaOpenImg.style.opacity = phase % 2 === 0 ? "0.95" : "0.15";
+        }, 125);
+      };
+
+      const stopPandaSpeaking = () => {
+        stopLipSync();
+        if (pandaStage) pandaStage.classList.remove("is-speaking");
+        if (pandaSpeakBtn) pandaSpeakBtn.textContent = "🔊 पांडा की आवाज़ सुनें";
+      };
+
+      const pickCuteVoice = () => {
+        if (!("speechSynthesis" in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const preferredPatterns = [
+          /google.*हिन्दी|google.*hindi/i,
+          /swara/i,
+          /kalpana/i,
+          /lekha/i,
+          /^hi[-_]?in$/i,
+          /heera/i,
+          /neerja/i,
+          /zira/i,
+          /female|woman|girl|samantha|victoria|aria|jenny/i
+        ];
+        for (const pat of preferredPatterns) {
+          const match = voices.find((v) => pat.test(v.name) || pat.test(v.lang));
+          if (match) return match;
+        }
+        return voices.find((v) => /hi/i.test(v.lang)) || voices.find((v) => /en-in/i.test(v.lang)) || voices[0] || null;
+      };
+
+      const speakPandaWish = () => {
+        if (!pandaStage) return;
+        pauseBackgroundMusic();
+        episodeStageEl.querySelectorAll("video").forEach((v) => v.pause());
+
+        // If already speaking, stop cleanly
+        if (pandaStage.classList.contains("is-speaking")) {
+          if (pandaAudioEl) {
+            pandaAudioEl.pause();
+            pandaAudioEl.currentTime = 0;
+          }
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          stopPandaSpeaking();
+          return;
+        }
+
+        pandaStage.classList.add("is-speaking");
+        if (pandaSpeakBtn) pandaSpeakBtn.textContent = "🐼 पांडा बोल रहा है... (रोकने के लिए दबाएँ)";
+        launchConfetti(36);
+
+        // Priority 1: custom audio file if provided in config.js
+        if (pandaCfg.audioSrc && pandaCfg.audioSrc.trim()) {
+          if (pandaVoiceStatus) pandaVoiceStatus.textContent = "🎙️ बाबू पांडा बोल रहा है! 🐼💖";
+          if (!pandaAudioEl) {
+            pandaAudioEl = new Audio(pandaCfg.audioSrc);
+            pandaAudioEl.addEventListener("ended", () => {
+              stopPandaSpeaking();
+              launchConfetti(45);
+            });
+            pandaAudioEl.addEventListener("error", stopPandaSpeaking);
+          }
+
+          // Connect Web Audio Analyser for real-time audio lip-sync
+          try {
+            const ctx = ensureAudioCtx();
+            if (ctx && !pandaSourceNode) {
+              pandaSourceNode = ctx.createMediaElementSource(pandaAudioEl);
+              pandaAnalyser = ctx.createAnalyser();
+              pandaAnalyser.fftSize = 128;
+              pandaAnalyser.smoothingTimeConstant = 0.45;
+              pandaSourceNode.connect(pandaAnalyser);
+              pandaAnalyser.connect(ctx.destination);
+            }
+          } catch {
+            pandaAnalyser = null;
+          }
+
+          pandaAudioEl.currentTime = 0;
+          pandaAudioEl.play()
+            .then(() => startLipSync())
+            .catch(stopPandaSpeaking);
+          return;
+        }
+
+        // Priority 2: Built-in cute high-pitched panda voice via Web Speech API
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const voice = pickCuteVoice();
+          const isIndianVoice = voice && /hi|en-in|hindi|india|swara|neerja|heera|kalpana|lekha/i.test(voice.lang + " " + voice.name);
+          const lineToSpeak = isIndianVoice
+            ? (pandaCfg.speechTextHindi || pandaCfg.text)
+            : (pandaCfg.speechTextPhonetic || pandaCfg.speechText || pandaCfg.text);
+          if (pandaVoiceStatus) {
+            pandaVoiceStatus.textContent = isIndianVoice
+              ? `🎙️ Hindi Voice: ${voice.name}`
+              : "💡 Pure Hindi voice plays automatically on mobile phones & Microsoft Edge (this browser only has English voices installed).";
+          }
+          const utter = new SpeechSynthesisUtterance(lineToSpeak);
+          if (voice) {
+            utter.voice = voice;
+            utter.lang = voice.lang;
+          } else {
+            utter.lang = "hi-IN";
+          }
+          utter.pitch = 1.48;
+          utter.rate = 0.94;
+          utter.volume = 1;
+
+          utter.onend = () => {
+            stopPandaSpeaking();
+            launchConfetti(45);
+          };
+          utter.onerror = () => {
+            stopPandaSpeaking();
+          };
+          window.speechSynthesis.speak(utter);
+          return;
+        }
+
+        // Graceful fallback chime if SpeechSynthesis is unavailable
+        playChimeBurst();
+        setTimeout(stopPandaSpeaking, 3200);
+      };
+
+      if (pandaAvatarBtn) pandaAvatarBtn.addEventListener("click", speakPandaWish);
+      if (pandaSpeakBtn) pandaSpeakBtn.addEventListener("click", speakPandaWish);
+      }
+
+      const candles = Array.from(sectionEl.querySelectorAll(".candle"));
+      const blowAllBtn = sectionEl.querySelector("#blow-all-btn");
+      const cakeStatus = sectionEl.querySelector("#cake-status");
+      const cakeStageEl = sectionEl.querySelector(".cake-stage");
+      const cakeContainerEl = sectionEl.querySelector("#cake-container");
 
       const checkAllBlown = () => {
         const allOut = candles.every((c) => c.classList.contains("blown"));
@@ -666,9 +1030,15 @@
           persistState();
           blowAllBtn.textContent = "🔥 Relight Candles";
           cakeStatus.textContent = `🎉 Happy Birthday ${cfg.recipientName}! May every wish come true!`;
-          pauseBackgroundMusic();
-          launchConfetti(130);
-          playHappyBirthdayMelody();
+          if (cakeStageEl) cakeStageEl.classList.add("fireworks-lit");
+          if (cakeContainerEl) {
+            cakeContainerEl.classList.remove("cake-cut");
+            void cakeContainerEl.offsetWidth;
+            cakeContainerEl.classList.add("cake-cut");
+          }
+          launchConfetti(140);
+          launchConfettiCannons();
+          launchFireworksShow();
         }
       };
 
@@ -688,16 +1058,18 @@
           candles.forEach((c) => c.classList.remove("blown"));
           savedState.candlesBlown = false;
           persistState();
+          if (cakeStageEl) cakeStageEl.classList.remove("fireworks-lit");
+          if (cakeContainerEl) cakeContainerEl.classList.remove("cake-cut");
           blowAllBtn.textContent = "💨 Blow Out All Candles";
           cakeStatus.textContent = "";
         }
       });
 
-      const wishForm = document.getElementById("wish-form");
+      const wishForm = sectionEl.querySelector("#wish-form");
       wishForm.addEventListener("submit", (e) => {
         e.preventDefault();
-        const nameInput = document.getElementById("wish-name-input");
-        const msgInput = document.getElementById("wish-msg-input");
+        const nameInput = sectionEl.querySelector("#wish-name-input");
+        const msgInput = sectionEl.querySelector("#wish-msg-input");
         const from = nameInput.value.trim();
         const message = msgInput.value.trim();
         if (!from || !message) return;
@@ -709,26 +1081,40 @@
         });
         persistState();
 
+        const wishesGrid = sectionEl.querySelector("#wishes-grid");
+        const countBadge = sectionEl.querySelector(".wishes-header .pill-badge");
+        const allWishes = [...(ep.wishesWall || []), ...(savedState.customWishes || [])];
+        if (wishesGrid) {
+          wishesGrid.innerHTML = allWishes
+            .map(
+              (w) => `
+              <div class="wish-note">
+                <div class="wish-note-top">
+                  <span class="wish-from">${escapeHtml(w.from)}</span>
+                  <span class="wish-badge">${escapeHtml(w.badge || "Birthday Wish")}</span>
+                </div>
+                <p style="margin:0;color:var(--text-muted);">${escapeHtml(w.message)}</p>
+              </div>
+            `
+            )
+            .join("");
+        }
+        if (countBadge) countBadge.textContent = `${allWishes.length} Wishes`;
+
         nameInput.value = "";
         msgInput.value = "";
-        renderEpisode(currentEpisodeIndex);
         launchConfetti(45);
       });
     }
   }
 
-  // Hero & Pager buttons
-  document.getElementById("start-binge-btn").addEventListener("click", () => switchEpisode(0));
-  document
-    .getElementById("jump-wishes-btn")
-    .addEventListener("click", () => switchEpisode(cfg.episodes.length - 1));
-  prevEpBtn.addEventListener("click", () => switchEpisode(currentEpisodeIndex - 1));
-  nextEpBtn.addEventListener("click", () => switchEpisode(currentEpisodeIndex + 1));
-
-  document.getElementById("confetti-burst-btn").addEventListener("click", () => {
-    launchConfetti(90);
-    playChimeBurst();
-  });
+  const confettiBurstBtn = document.getElementById("confetti-burst-btn");
+  if (confettiBurstBtn) {
+    confettiBurstBtn.addEventListener("click", () => {
+      launchConfetti(90);
+      playChimeBurst();
+    });
+  }
 
   // ========================================================================
   // 4. AUDIO ENGINE (MP3 OR BUILT-IN WEB AUDIO SYNTH)
@@ -781,8 +1167,18 @@
 
   function setMusicUi(playing) {
     isMusicPlaying = playing;
-    musicIcon.textContent = playing ? "🔊" : "🎵";
-    musicLabel.textContent = playing ? "Pause Vibe" : "Play Vibe";
+    const songTitle = cfg.series.backgroundMusicTitle || "Darasal";
+    document.querySelectorAll(".music-icon-sync").forEach((el) => {
+      el.textContent = playing ? "🔊" : userMutedMusic ? "🔇" : "🎵";
+    });
+    document.querySelectorAll(".music-label-sync").forEach((el) => {
+      el.textContent = playing ? `${songTitle} • Playing` : userMutedMusic ? `${songTitle} • Muted` : `Play ${songTitle}`;
+    });
+    const pill = document.getElementById("music-autoplay-pill");
+    if (pill) {
+      const shouldHide = playing || userMutedMusic || pausedForMedia || customMusicUnavailable;
+      pill.classList.toggle("hidden", shouldHide);
+    }
   }
 
   function pauseBackgroundMusic() {
@@ -794,47 +1190,175 @@
     setMusicUi(false);
   }
 
-  musicToggleBtn.addEventListener("click", async () => {
+  function pauseBackgroundMusicForMedia() {
+    if (isMusicPlaying || !bgAudio.paused) {
+      pausedForMedia = true;
+    }
+    pauseBackgroundMusic();
+  }
+
+  function resumeBackgroundMusicAfterMedia() {
+    if (!pausedForMedia || userMutedMusic) return;
+    const anyVideoPlaying = Array.from(document.querySelectorAll("video")).some((v) => !v.paused && !v.ended);
+    if (anyVideoPlaying) return;
+    pausedForMedia = false;
+    startBackgroundMusic(true);
+  }
+
+  let bgAudioInitialized = false;
+
+  async function startBackgroundMusic(isAuto = false) {
+    if (userMutedMusic) return;
     const customTrack = cfg.series.backgroundMusic && cfg.series.backgroundMusic.trim();
-    if (customTrack) {
-      if (!bgAudio.src) bgAudio.src = customTrack;
-      if (bgAudio.paused) {
-        try {
-          await bgAudio.play();
-          setMusicUi(true);
-        } catch {
-          playChimeBurst();
+
+    if (customTrack && !customMusicUnavailable) {
+      const startSec = Math.max(0, Number(cfg.series.backgroundMusicStartSec) || 0);
+      if (!bgAudioInitialized) {
+        bgAudioInitialized = true;
+        if (!bgAudio.getAttribute("src")) {
+          bgAudio.src = startSec > 0 ? `${customTrack}#t=${startSec}` : customTrack;
         }
-      } else {
-        bgAudio.pause();
+        bgAudio.volume = 0.42;
+        bgAudio.loop = startSec === 0;
+        bgAudio.addEventListener("loadedmetadata", () => {
+          if (startSec > 0 && bgAudio.duration > startSec && bgAudio.currentTime < startSec) {
+            bgAudio.currentTime = startSec;
+          }
+        });
+        bgAudio.addEventListener("playing", () => {
+          if (!pausedForMedia && !userMutedMusic) {
+            setMusicUi(true);
+          }
+        });
+        bgAudio.addEventListener("pause", () => {
+          if (!bgAudio.ended) {
+            setMusicUi(false);
+          }
+        });
+        bgAudio.addEventListener("ended", () => {
+          if (startSec > 0 && !userMutedMusic) {
+            bgAudio.currentTime = startSec;
+            bgAudio.play().catch(() => {});
+          }
+        });
+        bgAudio.addEventListener("error", () => {
+          customMusicUnavailable = true;
+          if (!isAuto) {
+            startAmbientFallback();
+          } else {
+            setMusicUi(false);
+          }
+        }, { once: true });
+      }
+      if (!bgAudio.paused) {
+        setMusicUi(true);
+        return;
+      }
+      try {
+        if (startSec > 0 && bgAudio.readyState >= 1 && bgAudio.currentTime < startSec && bgAudio.duration > startSec) {
+          bgAudio.currentTime = startSec;
+        }
+        await bgAudio.play();
+        setMusicUi(true);
+      } catch {
         setMusicUi(false);
       }
       return;
     }
 
-    // Built-in soft ambient sparkle notes if no MP3 is provided
-    if (!isMusicPlaying) {
-      setMusicUi(true);
-      playChimeBurst();
-      const padNotes = [261.63, 329.63, 392.0, 493.88, 523.25];
-      let step = 0;
-      ambientLoopTimer = setInterval(() => {
-        playNote(padNotes[step % padNotes.length], 0, 1.1, 0.04, "sine");
-        step += 1;
-      }, 950);
-    } else {
-      clearInterval(ambientLoopTimer);
-      setMusicUi(false);
+    if (!isAuto) {
+      startAmbientFallback();
     }
-  });
+  }
+
+  function startAmbientFallback() {
+    if (isMusicPlaying) return;
+    setMusicUi(true);
+    playChimeBurst();
+    const padNotes = [261.63, 329.63, 392.0, 493.88, 523.25];
+    let step = 0;
+    ambientLoopTimer = setInterval(() => {
+      playNote(padNotes[step % padNotes.length], 0, 1.1, 0.04, "sine");
+      step += 1;
+    }, 950);
+  }
+
+  function handleMusicToggleClick() {
+    if (isMusicPlaying || !bgAudio.paused) {
+      userMutedMusic = true;
+      pausedForMedia = false;
+      pauseBackgroundMusic();
+    } else {
+      userMutedMusic = false;
+      pausedForMedia = false;
+      startBackgroundMusic(false);
+    }
+  }
+
+  if (musicToggleBtn) musicToggleBtn.addEventListener("click", handleMusicToggleClick);
+  const lockMusicBtn = document.getElementById("lock-music-btn");
+  if (lockMusicBtn) lockMusicBtn.addEventListener("click", handleMusicToggleClick);
+
+  function initSiteWideBackgroundMusic() {
+    setMusicUi(false);
+
+    const tryAutoPlay = async () => {
+      if (userMutedMusic || pausedForMedia || customMusicUnavailable) return false;
+      const anyVideoPlaying = Array.from(document.querySelectorAll("video")).some((v) => !v.paused && !v.ended);
+      if (anyVideoPlaying) return false;
+      await startBackgroundMusic(true);
+      return !bgAudio.paused;
+    };
+
+    // Attempt immediate autoplay as soon as page opens and when audio is buffered
+    tryAutoPlay();
+    bgAudio.addEventListener("canplay", () => {
+      if (bgAudio.paused && !userMutedMusic && !pausedForMedia) {
+        tryAutoPlay();
+      }
+    }, { once: true });
+
+    // If browser blocks unmuted autoplay on load, start immediately on the earliest touch/pointer/click/key anywhere
+    const removeGestureListeners = () => {
+      document.removeEventListener("pointerdown", unlockOnGesture, true);
+      document.removeEventListener("touchstart", unlockOnGesture, true);
+      document.removeEventListener("click", unlockOnGesture, true);
+      document.removeEventListener("keydown", unlockOnGesture, true);
+    };
+    const unlockOnGesture = async (e) => {
+      if (e.target && e.target.closest && e.target.closest("#music-toggle-btn, #lock-music-btn, video")) {
+        return;
+      }
+      const started = await tryAutoPlay();
+      if (started) {
+        removeGestureListeners();
+      }
+    };
+    document.addEventListener("pointerdown", unlockOnGesture, { capture: true, passive: true });
+    document.addEventListener("touchstart", unlockOnGesture, { capture: true, passive: true });
+    document.addEventListener("click", unlockOnGesture, { capture: true, passive: true });
+    document.addEventListener("keydown", unlockOnGesture, { capture: true, passive: true });
+
+    const autoplayPill = document.getElementById("music-autoplay-pill");
+    if (autoplayPill) {
+      autoplayPill.addEventListener("click", () => {
+        userMutedMusic = false;
+        pausedForMedia = false;
+        startBackgroundMusic(false);
+      });
+    }
+  }
 
   // ========================================================================
-  // 5. STARFIELD & CONFETTI CANVAS
+  // 5. STARFIELD, FIRECRACKERS, LIGHT FLASHES & CONFETTI CANVAS
   // ========================================================================
 
   const canvas = document.getElementById("fx-canvas");
   const ctx2d = canvas.getContext("2d");
   let particles = [];
+  let rockets = [];
+  let sparks = [];
+  let lightFlashes = [];
   let stars = [];
 
   function resizeCanvas() {
@@ -847,6 +1371,101 @@
       a: Math.random() * 0.6 + 0.2,
       da: (Math.random() - 0.5) * 0.015
     }));
+  }
+
+  function playFirecrackerPop() {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const duration = 0.18;
+      const bufSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 950;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.16, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
+  function explodeFirecracker(x, y, paletteColor) {
+    const palette = [paletteColor, "#ffd166", "#ffffff", "#ff6b9d", "#56cfe1", "#c77dff"];
+    lightFlashes.push({
+      x,
+      y,
+      radius: Math.max(canvas.width, canvas.height) * 0.45,
+      color: paletteColor,
+      alpha: 0.72
+    });
+    playFirecrackerPop();
+
+    const sparkCount = 72;
+    for (let i = 0; i < sparkCount; i++) {
+      const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.18;
+      const speed = Math.random() * 7.5 + 2.2;
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      sparks.push({
+        x,
+        y,
+        px: x,
+        py: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color,
+        size: Math.random() * 2.6 + 1.8,
+        life: 1,
+        decay: Math.random() * 0.014 + 0.012
+      });
+    }
+  }
+
+  function launchFirecrackerRocket(xRatio, targetYRatio, color) {
+    const startX = canvas.width * xRatio;
+    const targetY = canvas.height * targetYRatio;
+    rockets.push({
+      x: startX,
+      y: canvas.height + 10,
+      px: startX,
+      py: canvas.height + 10,
+      vx: (Math.random() - 0.5) * 2.2,
+      vy: -(Math.random() * 5 + 11.5),
+      targetY,
+      color
+    });
+  }
+
+  function launchFireworksShow() {
+    const colors = ["#ffd166", "#ff6b9d", "#56cfe1", "#c77dff", "#ff9e00", "#ffffff"];
+    // Immediate bright light burst at center + 10 staggered rockets
+    lightFlashes.push({
+      x: canvas.width * 0.5,
+      y: canvas.height * 0.42,
+      radius: Math.max(canvas.width, canvas.height) * 0.8,
+      color: "#fff3c4",
+      alpha: 0.85
+    });
+
+    const scheduleMs = [0, 120, 240, 550, 900, 1300, 1750, 2200, 2750, 3350];
+    scheduleMs.forEach((delay, idx) => {
+      setTimeout(() => {
+        const xRatio = 0.16 + ((idx * 0.19) % 0.72);
+        const targetYRatio = 0.18 + (idx % 3) * 0.1;
+        launchFirecrackerRocket(xRatio, targetYRatio, colors[idx % colors.length]);
+      }, delay);
+    });
   }
 
   function launchConfetti(count = 60) {
@@ -903,6 +1522,73 @@
       ctx2d.fill();
     }
 
+    // Bright radial light flashes from firecrackers
+    lightFlashes = lightFlashes.filter((f) => f.alpha > 0.01);
+    for (const f of lightFlashes) {
+      const grad = ctx2d.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
+      grad.addColorStop(0, "rgba(255, 252, 230, " + f.alpha.toFixed(2) + ")");
+      grad.addColorStop(0.35, "rgba(255, 209, 102, " + (f.alpha * 0.5).toFixed(2) + ")");
+      grad.addColorStop(1, "rgba(255, 107, 157, 0)");
+      ctx2d.fillStyle = grad;
+      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+      f.alpha *= 0.91;
+    }
+
+    // Firecracker rockets rising
+    const nextRockets = [];
+    for (const r of rockets) {
+      r.px = r.x;
+      r.py = r.y;
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.16;
+
+      ctx2d.save();
+      ctx2d.strokeStyle = r.color;
+      ctx2d.lineWidth = 3;
+      ctx2d.shadowColor = r.color;
+      ctx2d.shadowBlur = 14;
+      ctx2d.beginPath();
+      ctx2d.moveTo(r.px, r.py);
+      ctx2d.lineTo(r.x, r.y);
+      ctx2d.stroke();
+      ctx2d.restore();
+
+      if (r.y <= r.targetY || r.vy >= -1.2) {
+        explodeFirecracker(r.x, r.y, r.color);
+      } else {
+        nextRockets.push(r);
+      }
+    }
+    rockets = nextRockets;
+
+    // Glowing firecracker sparks
+    sparks = sparks.filter((sp) => sp.life > 0);
+    if (sparks.length) {
+      ctx2d.save();
+      ctx2d.globalCompositeOperation = "lighter";
+      for (const sp of sparks) {
+        sp.px = sp.x;
+        sp.py = sp.y;
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vx *= 0.97;
+        sp.vy = sp.vy * 0.97 + 0.08;
+        sp.life -= sp.decay;
+
+        ctx2d.globalAlpha = Math.max(0, sp.life);
+        ctx2d.strokeStyle = sp.color;
+        ctx2d.lineWidth = sp.size;
+        ctx2d.shadowColor = sp.color;
+        ctx2d.shadowBlur = 12;
+        ctx2d.beginPath();
+        ctx2d.moveTo(sp.px, sp.py);
+        ctx2d.lineTo(sp.x, sp.y);
+        ctx2d.stroke();
+      }
+      ctx2d.restore();
+    }
+
     // Confetti particles
     particles = particles.filter((p) => p.life > 0);
     for (const p of particles) {
@@ -934,6 +1620,10 @@
 
   checkUrlPreview();
   populateStaticCopy();
+  initSiteWideBackgroundMusic();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+  }
 
   syncServerTime().finally(() => {
     if (isPreviewMode || getNowMs() >= unlockMs) {

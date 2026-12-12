@@ -36,8 +36,11 @@
     </div>
   </div>
 
-  <!-- Optional background audio element -->
-  <audio id="bg-audio" loop preload="metadata"></audio>
+  <!-- Background audio element + autoplay tap prompt (shown only if browser blocks autoplay) -->
+  <audio id="bg-audio" src="media/audio/darasal.mp3#t=19" autoplay preload="auto"></audio>
+  <button id="music-autoplay-pill" class="music-autoplay-pill hidden" type="button">
+    🎵 Tap anywhere to start Darasal
+  </button>
 
   <!-- ===================================================================
        1. LIVE MIDNIGHT LOCK SCREEN (Shown before 27 Dec 00:00)
@@ -101,6 +104,17 @@
       </p>
     </div>
 
+    <!-- Lock-screen background music pill -->
+    <button
+      id="lock-music-btn"
+      class="btn-pill lock-music-btn"
+      type="button"
+      aria-label="Toggle Darasal background music"
+    >
+      <span class="music-icon-sync">🎵</span>
+      <span class="music-label-sync">Darasal</span>
+    </button>
+
     <!-- Subtle creator preview trigger for testing before Dec 27 -->
     <button
       id="creator-unlock-btn"
@@ -139,61 +153,24 @@
        2. UNLOCKED BIRTHDAY SERIES EXPERIENCE
        =================================================================== -->
   <div id="series-app" class="series-app hidden">
-    <!-- Creator Preview Banner (only shown in ?preview= mode) -->
-    <div id="preview-banner" class="preview-banner hidden">
-      <span>👀 <strong>Creator Preview Mode</strong> — Her link stays locked until <span id="preview-banner-date"></span>.</span>
-      <button id="exit-preview-btn" type="button">View Lock Screen</button>
-    </div>
+    <!-- Full-page Riddhima Background Photo Layer -->
+    <div id="page-bg-photo" class="page-bg-photo" aria-hidden="true"></div>
 
-    <!-- Sticky Navigation Header -->
-    <header class="top-nav">
-      <div class="nav-brand">
-        <span class="live-dot"></span>
-        <span id="nav-show-title">The Riddhima Show</span>
-      </div>
-      <div class="nav-controls">
-        <button id="music-toggle-btn" class="btn-pill" type="button">
-          <span id="music-icon">🎵</span>
-          <span id="music-label">Play Vibe</span>
-        </button>
-        <button id="confetti-burst-btn" class="btn-pill btn-pill-accent" type="button">
-          🎉 Celebrate
-        </button>
-      </div>
-    </header>
-
-    <!-- Premiere Hero Banner -->
+    <!-- 1. Cover Page Hero Banner -->
     <section class="hero-section">
-      <div class="hero-content">
-        <div class="pill-badge" id="hero-season-label">27 DEC PREMIERE • STARRING RIDDHIMA</div>
-        <h1 class="hero-title" id="hero-title">Happy Birthday, Riddhima!</h1>
-        <p class="hero-tagline" id="hero-tagline"></p>
-
-        <div class="hero-actions">
-          <button id="start-binge-btn" class="btn-primary btn-lg" type="button">
-            ▶ Watch Episode 1
-          </button>
-          <button id="jump-wishes-btn" class="btn-secondary btn-lg" type="button">
-            🎂 Jump to Birthday Wishes
-          </button>
+      <div id="hero-content" class="hero-content">
+        <div class="hero-inner">
+          <h1 class="hero-title" id="hero-title">Happy Birthday Riddhima.</h1>
+          <p class="hero-tagline" id="hero-tagline"></p>
+        </div>
+        <div id="hero-photo-frame" class="hero-photo-frame">
+          <img id="hero-portrait-img" src="media/photos/riddhima-bg.jpg" alt="Riddhima" />
         </div>
       </div>
     </section>
 
-    <!-- Series Episode Tabs -->
-    <nav class="episode-tabs-wrap" aria-label="Series Episodes">
-      <div id="episode-tabs" class="episode-tabs"></div>
-    </nav>
-
-    <!-- Active Episode Stage -->
+    <!-- Front-Page Continuous Stage (Jaano Mere Baare Maie 3x2 + Wishes) -->
     <main id="episode-stage" class="episode-stage"></main>
-
-    <!-- Episode Next / Prev Bar -->
-    <div class="episode-pager">
-      <button id="prev-ep-btn" class="btn-secondary" type="button">← Previous Episode</button>
-      <span id="ep-counter" class="ep-counter">Episode 1 of 4</span>
-      <button id="next-ep-btn" class="btn-primary" type="button">Next Episode →</button>
-    </div>
 
     <footer class="site-footer">
       <p>Made with 💖 exclusively for <span id="footer-name">Baachi</span> • 27 December Midnight Edition</p>
