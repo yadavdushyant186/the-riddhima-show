@@ -140,25 +140,16 @@ window.BIRTHDAY_CONFIG = {
       ],
       closing: "Happy Birthday once again, Baachi — stay with me forever! 💖"
     },
-    wishesWall: [
-      {
-        from: "Your Dost",
-        badge: "From The Heart 💛",
-        message:
-          "Happy Birthday Riddhima!! Bahot aachi hai tu yaar — thank you for understanding me better than anyone else ever could. 🎂✨"
-      },
-      {
-        from: "For Baachi",
-        badge: "27 Dec • 12:00 AM",
-        message:
-          "Never thought I’d find a friend like you, and now I never want anyone else. Keep smiling and keep being your cute, goofy self! 🎉💖"
-      },
-      {
-        from: "Midnight Wish",
-        badge: "Always & Forever",
-        message:
-          "Blow out those candles and make the biggest wish — you deserve every bit of happiness in this world, Baachi! 🌟🥳"
-      }
-    ]
+    memoryLane: {
+      heading: "A walk down memory lane",
+      subtitle: "swipe through 📸",
+      photos: [
+        { src: "media/photos/riddhima-bg.jpg", alt: "Riddhima funny grin" },
+        { src: "media/photos/memory-2.jpg", alt: "Cute sleepy Baachi" },
+        { src: "media/photos/memory-3.jpg", alt: "Riddhima with glasses" },
+        { src: "media/photos/memory-4.jpg", alt: "Basketball champion Baachi" },
+        { src: "media/photos/memory-5.jpg", alt: "Freshers day memory together" }
+      ]
+    }
   }
 };

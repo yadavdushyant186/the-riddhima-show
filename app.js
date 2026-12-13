@@ -533,20 +533,35 @@
                   </button>`;
         }).join("");
 
-    const allWishes = [...(ep.wishesWall || []), ...(savedState.customWishes || [])];
-    const wishesHtml = allWishes
+    const memLane = ep.memoryLane || {
+      heading: "A walk down memory lane",
+      subtitle: "swipe through 📸",
+      photos: []
+    };
+    const memPhotos = memLane.photos || [];
+    const tilts = ["-2.2deg", "1.8deg", "-1.4deg", "2deg", "-1.6deg"];
+    const polaroidsHtml = memPhotos
       .map(
-        (w) => `
-        <div class="wish-note">
-          <div class="wish-note-top">
-            <span class="wish-from">${escapeHtml(w.from)}</span>
-            <span class="wish-badge">${escapeHtml(w.badge || "Birthday Wish")}</span>
+        (photo, idx) => `
+        <div class="polaroid-slide ${idx === 0 ? "is-active" : ""}" data-mem-idx="${idx}" style="--tilt:${tilts[idx % tilts.length]};">
+          <div class="polaroid-clip" aria-hidden="true"></div>
+          <div class="polaroid-frame">
+            <div class="polaroid-photo-box">
+              <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt || `Memory ${idx + 1}`)}" loading="lazy" />
+            </div>
+            <div class="polaroid-heart" aria-hidden="true">💛</div>
           </div>
-          <p style="margin:0;color:var(--text-muted);">${escapeHtml(w.message)}</p>
         </div>
       `
       )
       .join("");
+    const dotsHtml = memPhotos
+      .map(
+        (_, idx) =>
+          `<button class="memory-dot ${idx === 0 ? "is-active" : ""}" type="button" data-mem-dot="${idx}" aria-label="Show memory ${idx + 1}"></button>`
+      )
+      .join("");
+    const bulbsHtml = Array.from({ length: 11 }, (_, idx) => `<span class="fairy-bulb" style="--b-delay:${(idx * 0.28).toFixed(2)}s;"></span>`).join("");
 
     const letter = ep.letter || {};
     const paragraphsHtml = (letter.paragraphs || [])
@@ -647,19 +662,19 @@
           <p class="letter-closing">${escapeHtml(letter.closing || `With love, ${cfg.senderName}`)}</p>
         </section>
 
-        <!-- Birthday Wishes Wall -->
-        <section class="wishes-section">
-          <div class="wishes-header">
-            <h3>💌 Birthday Wishes Wall</h3>
-            <span class="pill-badge">${allWishes.length} Wishes</span>
+        <!-- A Walk Down Memory Lane (Polaroid String Carousel) -->
+        <section class="memory-lane-section">
+          <div class="memory-lane-header">
+            <h3>${escapeHtml(memLane.heading || "A walk down memory lane")}</h3>
+            <p class="memory-lane-sub">${escapeHtml(memLane.subtitle || "swipe through 📸")}</p>
           </div>
-          <div id="wishes-grid" class="wishes-grid">${wishesHtml}</div>
-
-          <form id="wish-form" class="wish-composer">
-            <input id="wish-name-input" type="text" placeholder="Your name..." maxlength="32" required />
-            <input id="wish-msg-input" type="text" placeholder="Write a birthday wish or thank-you note..." maxlength="220" required />
-            <button class="btn-primary" type="submit">Post Wish ✨</button>
-          </form>
+          <div class="memory-string-stage">
+            <div class="fairy-wire" aria-hidden="true">${bulbsHtml}</div>
+            <div id="polaroid-track" class="polaroid-track" role="region" aria-label="Memory lane photo carousel">
+              ${polaroidsHtml}
+            </div>
+          </div>
+          <div id="memory-dots" class="memory-dots">${dotsHtml}</div>
         </section>
       </div>
     `;
@@ -1065,46 +1080,54 @@
         }
       });
 
-      const wishForm = sectionEl.querySelector("#wish-form");
-      wishForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const nameInput = sectionEl.querySelector("#wish-name-input");
-        const msgInput = sectionEl.querySelector("#wish-msg-input");
-        const from = nameInput.value.trim();
-        const message = msgInput.value.trim();
-        if (!from || !message) return;
+      const polaroidTrack = sectionEl.querySelector("#polaroid-track");
+      const memoryDots = Array.from(sectionEl.querySelectorAll("[data-mem-dot]"));
+      const polaroidSlides = Array.from(sectionEl.querySelectorAll(".polaroid-slide"));
+      if (polaroidTrack && polaroidSlides.length) {
+        const setActiveSlide = (activeIdx) => {
+          polaroidSlides.forEach((s, i) => s.classList.toggle("is-active", i === activeIdx));
+          memoryDots.forEach((d, i) => d.classList.toggle("is-active", i === activeIdx));
+        };
 
-        savedState.customWishes.push({
-          from,
-          badge: "Live Note 💖",
-          message
+        const scrollToSlide = (idx) => {
+          const target = polaroidSlides[idx];
+          if (!target) return;
+          const left = target.offsetLeft - (polaroidTrack.clientWidth - target.clientWidth) / 2;
+          polaroidTrack.scrollTo({ left, behavior: "smooth" });
+          setActiveSlide(idx);
+        };
+
+        let scrollRaf = null;
+        polaroidTrack.addEventListener(
+          "scroll",
+          () => {
+            if (scrollRaf) return;
+            scrollRaf = requestAnimationFrame(() => {
+              scrollRaf = null;
+              const center = polaroidTrack.scrollLeft + polaroidTrack.clientWidth / 2;
+              let bestIdx = 0;
+              let bestDist = Infinity;
+              polaroidSlides.forEach((slide, idx) => {
+                const slideCenter = slide.offsetLeft + slide.clientWidth / 2;
+                const dist = Math.abs(slideCenter - center);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  bestIdx = idx;
+                }
+              });
+              setActiveSlide(bestIdx);
+            });
+          },
+          { passive: true }
+        );
+
+        memoryDots.forEach((dot, idx) => {
+          dot.addEventListener("click", () => scrollToSlide(idx));
         });
-        persistState();
-
-        const wishesGrid = sectionEl.querySelector("#wishes-grid");
-        const countBadge = sectionEl.querySelector(".wishes-header .pill-badge");
-        const allWishes = [...(ep.wishesWall || []), ...(savedState.customWishes || [])];
-        if (wishesGrid) {
-          wishesGrid.innerHTML = allWishes
-            .map(
-              (w) => `
-              <div class="wish-note">
-                <div class="wish-note-top">
-                  <span class="wish-from">${escapeHtml(w.from)}</span>
-                  <span class="wish-badge">${escapeHtml(w.badge || "Birthday Wish")}</span>
-                </div>
-                <p style="margin:0;color:var(--text-muted);">${escapeHtml(w.message)}</p>
-              </div>
-            `
-            )
-            .join("");
-        }
-        if (countBadge) countBadge.textContent = `${allWishes.length} Wishes`;
-
-        nameInput.value = "";
-        msgInput.value = "";
-        launchConfetti(45);
-      });
+        polaroidSlides.forEach((slide, idx) => {
+          slide.addEventListener("click", () => scrollToSlide(idx));
+        });
+      }
     }
   }
 

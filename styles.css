@@ -2088,12 +2088,175 @@ body {
   color: var(--accent-pink) !important;
 }
 
-/* Wishes Wall */
-.wishes-section {
-  padding: 26px;
+/* A Walk Down Memory Lane (Polaroid Fairy-Light Carousel) */
+.memory-lane-section {
+  padding: 28px 18px 26px;
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-glow);
+  text-align: center;
+  overflow: hidden;
+}
+
+.memory-lane-header h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3.2vw, 1.85rem);
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.memory-lane-sub {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.memory-string-stage {
+  position: relative;
+  padding-top: 16px;
+}
+
+.fairy-wire {
+  position: absolute;
+  top: 22px;
+  left: -18px;
+  right: -18px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 224, 150, 0.22), rgba(255, 224, 150, 0.55), rgba(255, 224, 150, 0.22));
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fairy-bulb {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 25%, #ffd166 75%, rgba(255, 209, 102, 0));
+  box-shadow: 0 0 14px 4px rgba(255, 214, 110, 0.58);
+  animation: fairyTwinkle 2.4s var(--b-delay, 0s) ease-in-out infinite alternate;
+}
+
+@keyframes fairyTwinkle {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.polaroid-track {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px max(24px, calc(50% - 132px)) 20px;
+  scrollbar-width: none;
+}
+
+.polaroid-track::-webkit-scrollbar {
+  display: none;
+}
+
+.polaroid-slide {
+  position: relative;
+  flex: 0 0 250px;
+  scroll-snap-align: center;
+  padding-top: 12px;
+  cursor: pointer;
+  transform: rotate(var(--tilt, -1.5deg)) scale(0.94);
+  opacity: 0.78;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.polaroid-slide.is-active {
+  transform: rotate(var(--tilt, -1.5deg)) scale(1);
+  opacity: 1;
+}
+
+.polaroid-clip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e7c97a, #b89143);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+}
+
+.polaroid-frame {
+  background: #fbf8f1;
+  padding: 12px 12px 14px;
+  border-radius: 6px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52);
+}
+
+.polaroid-photo-box {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #1c1c1e;
+}
+
+.polaroid-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.polaroid-heart {
+  margin-top: 10px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.memory-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.memory-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.memory-dot.is-active {
+  background: #f5b841;
+  transform: scale(1.25);
+}
+
+@media (max-width: 520px) {
+  .polaroid-slide {
+    flex: 0 0 226px;
+  }
+  .polaroid-track {
+    padding: 6px calc(50% - 113px) 18px;
+  }
 }
 
 .wishes-header {
