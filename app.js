@@ -538,6 +538,12 @@
       subtitle: "swipe through 📸",
       photos: []
     };
+    const finalClosing = ep.finalClosing || {
+      heading: "Once Again, Happy Birthday Riddhima! 🎂✨",
+      message:
+        "May your 19th year bring endless smiles, peace, and every dream your heart quietly wishes for. 💖",
+      signature: "Once again, Happy 19th Birthday, Baachi! 🌟💛"
+    };
     const memPhotos = memLane.photos || [];
     const tilts = ["-2.2deg", "1.8deg", "-1.4deg", "2deg", "-1.6deg"];
     const polaroidsHtml = memPhotos
@@ -675,6 +681,13 @@
             </div>
           </div>
           <div id="memory-dots" class="memory-dots">${dotsHtml}</div>
+        </section>
+
+        <!-- Final Closing Birthday Wish -->
+        <section class="final-closing-card">
+          <h3>${escapeHtml(finalClosing.heading)}</h3>
+          <p class="final-closing-body">${escapeHtml(finalClosing.message)}</p>
+          <p class="final-closing-sign">${escapeHtml(finalClosing.signature)}</p>
         </section>
       </div>
     `;
