@@ -1360,6 +1360,120 @@
   let sparks = [];
   let lightFlashes = [];
   let stars = [];
+  let fallingLilies = [];
+
+  function createFallingLily(randomY = false) {
+    const isPink = Math.random() < 0.56;
+    const isPetal = Math.random() < 0.25;
+    return {
+      x: Math.random() * (canvas.width || window.innerWidth),
+      y: randomY
+        ? Math.random() * (canvas.height || window.innerHeight)
+        : -(Math.random() * 80 + 24),
+      size: isPetal ? Math.random() * 6 + 8 : Math.random() * 7 + 12,
+      vy: Math.random() * 0.85 + 0.55,
+      vxDrift: (Math.random() - 0.5) * 0.35,
+      swayAmp: Math.random() * 0.7 + 0.3,
+      swayFreq: Math.random() * 0.018 + 0.008,
+      phase: Math.random() * Math.PI * 2,
+      rot: Math.random() * Math.PI * 2,
+      drot: (Math.random() - 0.5) * 0.018,
+      tiltPhase: Math.random() * Math.PI * 2,
+      tiltSpeed: Math.random() * 0.02 + 0.01,
+      alpha: isPetal ? Math.random() * 0.22 + 0.45 : Math.random() * 0.22 + 0.58,
+      isPink,
+      isPetal
+    };
+  }
+
+  function drawLilyFlower(ctx, f) {
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.rot);
+    const tilt = 0.76 + 0.24 * Math.sin(f.tiltPhase);
+    ctx.scale(1, tilt);
+
+    if (f.isPetal) {
+      const len = f.size;
+      const wid = f.size * 0.46;
+      const grad = ctx.createLinearGradient(0, -len, 0, len * 0.4);
+      if (f.isPink) {
+        grad.addColorStop(0, "#ffd6e8");
+        grad.addColorStop(0.55, "#ff7eb6");
+        grad.addColorStop(1, "#e63b82");
+      } else {
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.7, "#fff4f8");
+        grad.addColorStop(1, "#f7b2cf");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, -len);
+      ctx.bezierCurveTo(wid, -len * 0.35, wid, len * 0.35, 0, len * 0.45);
+      ctx.bezierCurveTo(-wid, len * 0.35, -wid, -len * 0.35, 0, -len);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    const r = f.size;
+    // Soft luminous aura behind each falling lily
+    ctx.shadowColor = f.isPink ? "rgba(255, 130, 185, 0.38)" : "rgba(255, 255, 255, 0.34)";
+    ctx.shadowBlur = 8;
+
+    // 6 pointed lily petals
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 3);
+      const grad = ctx.createLinearGradient(0, 0, 0, -r);
+      if (f.isPink) {
+        grad.addColorStop(0, "#e63b82");
+        grad.addColorStop(0.45, "#ff8fc2");
+        grad.addColorStop(1, "#ffe6f2");
+      } else {
+        grad.addColorStop(0, "#f5b8d1");
+        grad.addColorStop(0.32, "#fff8fb");
+        grad.addColorStop(1, "#ffffff");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(r * 0.34, -r * 0.25, r * 0.3, -r * 0.72, 0, -r);
+      ctx.bezierCurveTo(-r * 0.3, -r * 0.72, -r * 0.34, -r * 0.25, 0, 0);
+      ctx.fill();
+
+      // Delicate midrib line on each petal
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = f.isPink ? "rgba(255, 225, 240, 0.45)" : "rgba(244, 150, 190, 0.38)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.12);
+      ctx.lineTo(0, -r * 0.78);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Golden lily stamens in the center
+    ctx.shadowBlur = 0;
+    for (let s = 0; s < 5; s++) {
+      const ang = (s * Math.PI * 2) / 5 + 0.2;
+      const sx = Math.cos(ang) * (r * 0.26);
+      const sy = Math.sin(ang) * (r * 0.26);
+      ctx.strokeStyle = "rgba(255, 232, 165, 0.85)";
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(1.1, r * 0.08), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
 
   function resizeCanvas() {
     canvas.width = window.innerWidth;
@@ -1371,6 +1485,14 @@
       a: Math.random() * 0.6 + 0.2,
       da: (Math.random() - 0.5) * 0.015
     }));
+    const targetLilies = Math.min(28, Math.max(16, Math.floor((canvas.width * canvas.height) / 48000)));
+    if (fallingLilies.length === 0) {
+      fallingLilies = Array.from({ length: targetLilies }, () => createFallingLily(true));
+    } else if (fallingLilies.length < targetLilies) {
+      while (fallingLilies.length < targetLilies) fallingLilies.push(createFallingLily(true));
+    } else if (fallingLilies.length > targetLilies) {
+      fallingLilies.length = targetLilies;
+    }
   }
 
   function playFirecrackerPop() {
@@ -1520,6 +1642,24 @@
       ctx2d.beginPath();
       ctx2d.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx2d.fill();
+    }
+
+    // Live falling white & pink lily flowers
+    for (let i = 0; i < fallingLilies.length; i++) {
+      const f = fallingLilies[i];
+      f.phase += f.swayFreq;
+      f.tiltPhase += f.tiltSpeed;
+      f.x += f.vxDrift + Math.sin(f.phase) * f.swayAmp;
+      f.y += f.vy;
+      f.rot += f.drot;
+      if (f.y > canvas.height + 36) {
+        fallingLilies[i] = createFallingLily(false);
+      } else if (f.x < -36) {
+        f.x = canvas.width + 24;
+      } else if (f.x > canvas.width + 36) {
+        f.x = -24;
+      }
+      drawLilyFlower(ctx2d, f);
     }
 
     // Bright radial light flashes from firecrackers
