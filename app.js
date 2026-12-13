@@ -547,7 +547,7 @@
           <div class="polaroid-clip" aria-hidden="true"></div>
           <div class="polaroid-frame">
             <div class="polaroid-photo-box">
-              <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt || `Memory ${idx + 1}`)}" loading="lazy" />
+              <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt || `Memory ${idx + 1}`)}" ${photo.pos ? `style="object-position:${escapeHtml(photo.pos)};"` : ""} loading="lazy" />
             </div>
             <div class="polaroid-heart" aria-hidden="true">💛</div>
           </div>
