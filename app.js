@@ -671,7 +671,6 @@
               <span class="bday-cover-eyebrow">27 DECEMBER SPECIAL</span>
               <h3 class="bday-cover-title">For ${escapeHtml(cfg.recipientName)} 🎂</h3>
               <p class="bday-cover-sub">A little birthday card written straight from the heart</p>
-              <span class="bday-open-pill">Tap to Open Card ✨</span>
             </div>
           </div>
 
