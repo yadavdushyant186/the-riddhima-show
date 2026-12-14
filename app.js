@@ -1063,8 +1063,6 @@
             void cakeContainerEl.offsetWidth;
             cakeContainerEl.classList.add("cake-cut");
           }
-          launchConfetti(140);
-          launchConfettiCannons();
         }
       };
 
