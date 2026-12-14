@@ -149,7 +149,8 @@
       taglineEl.textContent = subtext;
       taglineEl.classList.toggle("hidden", !subtext);
     }
-    document.getElementById("footer-name").textContent = displayName;
+    const footerNameEl = document.getElementById("footer-name");
+    if (footerNameEl) footerNameEl.textContent = displayName;
 
     const pageBg = (cfg.series.pageBackgroundImage || cfg.series.heroBackgroundImage || "").trim();
     if (pageBg && pageBgPhotoEl) {
