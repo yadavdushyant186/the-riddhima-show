@@ -2059,33 +2059,204 @@ body {
   color: var(--accent-gold);
 }
 
-/* Heartfelt Letter */
+/* Interactive Birthday Greeting Card */
+.bday-card-shell {
+  position: relative;
+  perspective: 1400px;
+}
+
+.bday-card-cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 46px 26px;
+  min-height: 290px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  background: linear-gradient(145deg, rgba(44, 44, 48, 0.96), rgba(24, 24, 28, 0.98));
+  border: 1.5px solid rgba(235, 206, 140, 0.36);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.bday-card-cover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 214, 140, 0.65);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.62);
+}
+
+.bday-card-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.bday-cover-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  padding: 26px 20px;
+  border: 1px dashed rgba(235, 206, 140, 0.32);
+  border-radius: 16px;
+}
+
+.bday-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  font-size: 1.9rem;
+  background: radial-gradient(circle at 30% 30%, #f5dfb0, #c89d4e);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.bday-cover-eyebrow {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #e6c67c;
+  margin-bottom: 8px;
+}
+
+.bday-cover-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  color: #faf7f0;
+}
+
+.bday-cover-sub {
+  margin: 0 0 20px;
+  font-size: 0.94rem;
+  color: var(--text-muted);
+}
+
+.bday-open-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #161618;
+  background: linear-gradient(135deg, #f5f2eb, #e2d8c5);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+}
+
+.bday-card-shell.is-open .bday-card-cover {
+  display: none;
+}
+
+.bday-card-inside {
+  display: none;
+  border-radius: 24px;
+  padding: 14px;
+  background: linear-gradient(160deg, #fbf7ee, #f2eadb);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  animation: cardUnfold 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bday-card-shell.is-open .bday-card-inside {
+  display: block;
+}
+
+@keyframes cardUnfold {
+  from {
+    opacity: 0;
+    transform: rotateX(-16deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: rotateX(0deg) scale(1);
+  }
+}
+
+.bday-inside-border {
+  border: 1.5px solid rgba(178, 138, 72, 0.38);
+  border-radius: 16px;
+  padding: 20px 20px 24px;
+  background: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    rgba(165, 136, 92, 0.08) 31px,
+    rgba(165, 136, 92, 0.08) 32px
+  );
+}
+
+.bday-inside-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(178, 138, 72, 0.25);
+}
+
+.bday-inside-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #8f6b32;
+}
+
+.bday-close-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(60, 48, 36, 0.22);
+  background: rgba(60, 48, 36, 0.08);
+  color: #3b322b;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bday-close-btn:hover {
+  background: rgba(60, 48, 36, 0.16);
+}
+
+/* Heartfelt Letter Inside Stationery */
 .letter-card {
-  padding: 30px 26px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(155deg, rgba(40, 40, 44, 0.94), rgba(24, 24, 28, 0.96));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: var(--shadow-glow);
+  padding: 6px 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .letter-card h3 {
   margin: 0 0 14px;
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  color: #f3efe8;
+  font-size: clamp(1.45rem, 3.4vw, 1.85rem);
+  color: #2b231d;
 }
 
 .letter-card p {
   margin: 0 0 14px;
-  color: #ecebef;
+  color: #362e28;
   font-size: 1.02rem;
+  line-height: 1.72;
 }
 
 .letter-closing {
-  margin-top: 18px !important;
+  margin-top: 20px !important;
   font-family: var(--font-hand);
-  font-size: 1.65rem !important;
-  color: var(--accent-pink) !important;
+  font-size: 1.75rem !important;
+  color: #9e3d5f !important;
 }
 
 /* A Walk Down Memory Lane (Polaroid Fairy-Light Carousel) */

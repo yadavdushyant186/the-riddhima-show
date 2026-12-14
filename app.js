@@ -662,11 +662,32 @@
           </div>
         </section>
 
-        <!-- Heartfelt Birthday Letter -->
-        <section class="letter-card">
-          <h3>${escapeHtml(letter.greeting || `Happy Birthday, ${cfg.recipientName}!`)}</h3>
-          ${paragraphsHtml}
-          <p class="letter-closing">${escapeHtml(letter.closing || `With love, ${cfg.senderName}`)}</p>
+        <!-- Interactive Foldable Birthday Card -->
+        <section id="bday-card-shell" class="bday-card-shell">
+          <div id="bday-card-cover" class="bday-card-cover" role="button" tabindex="0" aria-expanded="false" aria-label="Tap to open Riddhima's Birthday Card">
+            <div class="bday-card-spine" aria-hidden="true"></div>
+            <div class="bday-cover-inner">
+              <span class="bday-seal" aria-hidden="true">💌</span>
+              <span class="bday-cover-eyebrow">27 DECEMBER SPECIAL</span>
+              <h3 class="bday-cover-title">For ${escapeHtml(cfg.recipientName)} 🎂</h3>
+              <p class="bday-cover-sub">A little birthday card written straight from the heart</p>
+              <span class="bday-open-pill">Tap to Open Card ✨</span>
+            </div>
+          </div>
+
+          <article id="bday-card-inside" class="bday-card-inside" aria-hidden="true">
+            <div class="bday-inside-border">
+              <div class="bday-inside-topbar">
+                <span class="bday-inside-tag">🎂 BIRTHDAY CARD • FOR BAACHI</span>
+                <button id="bday-close-btn" class="bday-close-btn" type="button">Close Card ✕</button>
+              </div>
+              <div class="letter-card">
+                <h3>${escapeHtml(letter.greeting || `Happy Birthday, ${cfg.recipientName}!`)}</h3>
+                ${paragraphsHtml}
+                <p class="letter-closing">${escapeHtml(letter.closing || `With love, ${cfg.senderName}`)}</p>
+              </div>
+            </div>
+          </article>
         </section>
 
         <!-- A Walk Down Memory Lane (Polaroid String Carousel) -->
@@ -1137,6 +1158,32 @@
         polaroidSlides.forEach((slide, idx) => {
           slide.addEventListener("click", () => scrollToSlide(idx));
         });
+      }
+
+      // Interactive Foldable Birthday Card open/close
+      const bdayCardShell = sectionEl.querySelector("#bday-card-shell");
+      const bdayCardCover = sectionEl.querySelector("#bday-card-cover");
+      const bdayCardInside = sectionEl.querySelector("#bday-card-inside");
+      const bdayCloseBtn = sectionEl.querySelector("#bday-close-btn");
+      if (bdayCardShell && bdayCardCover && bdayCardInside) {
+        const setCardOpen = (open) => {
+          bdayCardShell.classList.toggle("is-open", open);
+          bdayCardCover.setAttribute("aria-expanded", open ? "true" : "false");
+          bdayCardInside.setAttribute("aria-hidden", open ? "false" : "true");
+          if (open) {
+            playChimeBurst();
+          }
+        };
+        bdayCardCover.addEventListener("click", () => setCardOpen(true));
+        bdayCardCover.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setCardOpen(true);
+          }
+        });
+        if (bdayCloseBtn) {
+          bdayCloseBtn.addEventListener("click", () => setCardOpen(false));
+        }
       }
     }
   }
