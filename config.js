@@ -159,7 +159,7 @@ window.BIRTHDAY_CONFIG = {
       ]
     },
     finalClosing: {
-      heading: "Once Again, Happy Birthday Riddhima! 🎂✨",
+      heading: "",
       message:
         "No matter how many birthdays come and go, you will always be my comfort person, my biggest smile, and my favorite Baachi. Keep laughing the loudest, shining the brightest, and staying just the way you are — may this 19th year bring you endless peace, happiness, and every dream your heart quietly wishes for. Hamesha aise hi saath rehna, yrr. 💖",
       signature: "Once again, Happy 19th Birthday, Baachi! 🌟💛"

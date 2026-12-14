@@ -539,7 +539,7 @@
       photos: []
     };
     const finalClosing = ep.finalClosing || {
-      heading: "Once Again, Happy Birthday Riddhima! 🎂✨",
+      heading: "",
       message:
         "May your 19th year bring endless smiles, peace, and every dream your heart quietly wishes for. 💖",
       signature: "Once again, Happy 19th Birthday, Baachi! 🌟💛"
@@ -685,7 +685,7 @@
 
         <!-- Final Closing Birthday Wish -->
         <section class="final-closing-card">
-          <h3>${escapeHtml(finalClosing.heading)}</h3>
+          ${finalClosing.heading ? `<h3>${escapeHtml(finalClosing.heading)}</h3>` : ""}
           <p class="final-closing-body">${escapeHtml(finalClosing.message)}</p>
           <p class="final-closing-sign">${escapeHtml(finalClosing.signature)}</p>
         </section>
