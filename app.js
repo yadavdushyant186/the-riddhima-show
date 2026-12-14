@@ -1058,7 +1058,6 @@
           persistState();
           blowAllBtn.textContent = "🔥 Relight Candles";
           cakeStatus.textContent = `🎉 Happy Birthday ${cfg.recipientName}! May every wish come true!`;
-          if (cakeStageEl) cakeStageEl.classList.add("fireworks-lit");
           if (cakeContainerEl) {
             cakeContainerEl.classList.remove("cake-cut");
             void cakeContainerEl.offsetWidth;
@@ -1066,7 +1065,6 @@
           }
           launchConfetti(140);
           launchConfettiCannons();
-          launchFireworksShow();
         }
       };
 
