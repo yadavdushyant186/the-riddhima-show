@@ -138,7 +138,8 @@ window.BIRTHDAY_CONFIG = {
         "You’re the one person in my entire life. I can share everything with, knowing you’ll always understand. And the way you help me and instantly know what’s going on in my mind — honestly bahot aacha lagta hai mtlb baata nhi sakta aisa lagta hai ki u are like my another mother",
         "Thank you for every laugh, saachi jitna maie tere sath haasa hu utna kabhi nhi bhyii . maie ek or saachi baat baatau tho pahele mujhe lagta tha ki jaise ye male friend female friend hote hai unnka bond bahot aacha hota hai ladka chaate kha leta hai orr usse uss se problem nhi hoti . uss din freshers wale din bhi jab tune mere paheli baare chaata maara maie saachi aisse chup sa ho gaya tha ki yrr chaata maara fir maie aisse hi maan hi maan kush hua bahot ki yrrr aab tho ye hi hai yrrr meri female friend . Riddhima tu ek bahot major part ban gai meri friendship ke liye { hamesha sath rahena yrrr } . May God give you endless happiness, peace, success, and everything your heart ever wishes for."
       ],
-      closing: "Happy Birthday once again, Baachi — stay with me forever! 💖"
+      closing: "Happy Birthday once again, Baachi — stay with me forever! 💖",
+      byline: "BY DUSHYANT"
     },
     memoryLane: {
       heading: "A walk down memory lane",

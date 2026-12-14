@@ -2254,9 +2254,19 @@ body {
 
 .letter-closing {
   margin-top: 20px !important;
+  margin-bottom: 6px !important;
   font-family: var(--font-hand);
   font-size: 1.75rem !important;
   color: #9e3d5f !important;
+}
+
+.letter-byline {
+  margin: 0 !important;
+  font-size: 0.86rem !important;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6e5227 !important;
 }
 
 /* A Walk Down Memory Lane (Polaroid Fairy-Light Carousel) */

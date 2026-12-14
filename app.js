@@ -684,6 +684,7 @@
                 <h3>${escapeHtml(letter.greeting || `Happy Birthday, ${cfg.recipientName}!`)}</h3>
                 ${paragraphsHtml}
                 <p class="letter-closing">${escapeHtml(letter.closing || `With love, ${cfg.senderName}`)}</p>
+                ${letter.byline ? `<p class="letter-byline">${escapeHtml(letter.byline)}</p>` : ""}
               </div>
             </div>
           </article>
