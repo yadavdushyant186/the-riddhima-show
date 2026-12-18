@@ -1378,9 +1378,11 @@
   if (musicToggleBtn) musicToggleBtn.addEventListener("click", handleMusicToggleClick);
   const lockMusicBtn = document.getElementById("lock-music-btn");
   if (lockMusicBtn) lockMusicBtn.addEventListener("click", handleMusicToggleClick);
+  const floatMusicBtn = document.getElementById("music-float-btn");
+  if (floatMusicBtn) floatMusicBtn.addEventListener("click", handleMusicToggleClick);
 
   function initSiteWideBackgroundMusic() {
-    setMusicUi(false);
+    setMusicUi(!bgAudio.paused);
 
     const tryAutoPlay = async () => {
       if (userMutedMusic || pausedForMedia || customMusicUnavailable) return false;
@@ -1398,24 +1400,31 @@
       }
     }, { once: true });
 
-    // If browser blocks unmuted autoplay on load, start immediately on the earliest touch/pointer/click/key anywhere
+    // On iOS Safari / strict browsers, audio.play() must be called synchronously inside touchend/click/keydown
     const removeGestureListeners = () => {
-      document.removeEventListener("pointerdown", unlockOnGesture, true);
-      document.removeEventListener("touchstart", unlockOnGesture, true);
+      document.removeEventListener("touchend", unlockOnGesture, true);
       document.removeEventListener("click", unlockOnGesture, true);
       document.removeEventListener("keydown", unlockOnGesture, true);
     };
-    const unlockOnGesture = async (e) => {
-      if (e.target && e.target.closest && e.target.closest("#music-toggle-btn, #lock-music-btn, video")) {
+    const unlockOnGesture = (e) => {
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest("#music-toggle-btn, #lock-music-btn, #music-float-btn, #music-autoplay-pill, video")
+      ) {
         return;
       }
-      const started = await tryAutoPlay();
-      if (started) {
-        removeGestureListeners();
-      }
+      if (userMutedMusic || pausedForMedia || customMusicUnavailable) return;
+      const anyVideoPlaying = Array.from(document.querySelectorAll("video")).some((v) => !v.paused && !v.ended);
+      if (anyVideoPlaying) return;
+      const p = startBackgroundMusic(true);
+      Promise.resolve(p).then(() => {
+        if (!bgAudio.paused) {
+          removeGestureListeners();
+        }
+      });
     };
-    document.addEventListener("pointerdown", unlockOnGesture, { capture: true, passive: true });
-    document.addEventListener("touchstart", unlockOnGesture, { capture: true, passive: true });
+    document.addEventListener("touchend", unlockOnGesture, { capture: true, passive: true });
     document.addEventListener("click", unlockOnGesture, { capture: true, passive: true });
     document.addEventListener("keydown", unlockOnGesture, { capture: true, passive: true });
 
@@ -1424,7 +1433,9 @@
       autoplayPill.addEventListener("click", () => {
         userMutedMusic = false;
         pausedForMedia = false;
-        startBackgroundMusic(false);
+        startBackgroundMusic(false).then(() => {
+          if (!bgAudio.paused) removeGestureListeners();
+        });
       });
     }
   }

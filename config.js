@@ -48,7 +48,7 @@ window.BIRTHDAY_CONFIG = {
     // Site-wide background song ("Darasal"): drop MP3 in media/audio/darasal.mp3 (or send in chat!)
     backgroundMusic: "media/audio/darasal.mp3",
     backgroundMusicTitle: "Darasal",
-    backgroundMusicStartSec: 19,
+    backgroundMusicStartSec: 0,
     cakeNumber: "19",
     cakeCandles: 19
   },

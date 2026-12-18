@@ -18,7 +18,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=39" />
 </head>
 <body>
   <!-- Fullscreen animated particles & confetti canvas -->
@@ -36,10 +36,13 @@
     </div>
   </div>
 
-  <!-- Background audio element + autoplay tap prompt (shown only if browser blocks autoplay) -->
-  <audio id="bg-audio" src="media/audio/darasal.mp3#t=19" autoplay preload="auto"></audio>
+  <!-- Background audio element + autoplay tap prompt (shown if browser blocks autoplay) -->
+  <audio id="bg-audio" src="media/audio/darasal.mp3" autoplay loop preload="auto" playsinline></audio>
   <button id="music-autoplay-pill" class="music-autoplay-pill hidden" type="button">
-    🎵 Tap anywhere to start Darasal
+    🎵 Tap to play Darasal
+  </button>
+  <button id="music-float-btn" class="music-float-btn" type="button" aria-label="Toggle Darasal music" title="Play / Pause Darasal">
+    <span class="music-icon-sync">🎵</span>
   </button>
 
   <!-- ===================================================================
@@ -174,7 +177,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="config.js?v=38"></script>
-  <script src="app.js?v=38"></script>
+  <script src="config.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>

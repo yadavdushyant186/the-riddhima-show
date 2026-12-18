@@ -491,20 +491,46 @@ body {
 .music-autoplay-pill {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  bottom: 22px;
   transform: translateX(-50%);
-  z-index: 960;
-  padding: 11px 22px;
+  z-index: 980;
+  padding: 12px 24px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 209, 102, 0.55);
-  background: linear-gradient(135deg, rgba(255, 107, 157, 0.94), rgba(255, 209, 102, 0.94));
-  color: #160a1c;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #f5f2eb, #e3ddd1);
+  color: #161618;
   font-family: var(--font-sans);
   font-weight: 800;
   font-size: 0.9rem;
   cursor: pointer;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 107, 157, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   animation: floatSlow 2.2s ease-in-out infinite;
+}
+
+.music-float-btn {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(28, 28, 32, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f5f2eb;
+  font-size: 1.05rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 970;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.music-float-btn:hover {
+  transform: scale(1.06);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .creator-unlock-btn {
